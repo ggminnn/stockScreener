@@ -1,0 +1,32 @@
+services:
+  db:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_DB: stockscreener
+      POSTGRES_USER: screener
+      POSTGRES_PASSWORD: screener
+    ports:
+      - "5432:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U screener -d stockscreener"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+
+  app:
+    build: .
+    ports:
+      - "8000:8000"
+    env_file:
+      - .env
+    environment:
+      # 컨테이너 내부에서는 서비스명 'db'로 접근
+      DATABASE_URL: postgresql://screener:screener@db:5432/stockscreener
+    depends_on:
+      db:
+        condition: service_healthy
+
+volumes:
+  postgres_data:
